@@ -31,17 +31,16 @@ export function SplashIntro() {
       logo,
       {
         opacity: 0,
-        scale: 0.68,
-        borderRadius: "9999px",
-        filter: "blur(14px)",
+        scale: 0.72,
+        y: 12,
       },
       {
         opacity: 1,
         scale: 1,
-        borderRadius: "24px",
-        filter: "blur(0px)",
-        duration: 0.65,
+        y: 0,
+        duration: 0.85,
         ease: "power3.out",
+        force3D: true,
       },
     )
       .fromTo(
@@ -49,25 +48,25 @@ export function SplashIntro() {
         {
           opacity: 0,
           y: 16,
-          filter: "blur(8px)",
         },
         {
           opacity: 1,
           y: 0,
-          filter: "blur(0px)",
-          duration: 0.45,
+          duration: 0.6,
           ease: "power3.out",
+          force3D: true,
         },
-        "-=0.15",
+        "-=0.25",
       )
       .to(
         overlay,
         {
           yPercent: 100,
-          duration: 0.55,
+          duration: 0.7,
           ease: "power3.inOut",
+          force3D: true,
         },
-        "+=0.2",
+        "+=0.35",
       );
 
     return () => {

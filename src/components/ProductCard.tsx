@@ -10,9 +10,11 @@ import { type PublicProduct, useStore } from "./StoreProvider";
 export function ProductCard({
   product,
   index,
+  col = 1,
 }: {
   product: PublicProduct;
   index: number;
+  col?: 0 | 1 | 2;
 }) {
   const router = useRouter();
   const { addToCart } = useStore();
@@ -40,7 +42,7 @@ export function ProductCard({
       data-index={index}
     >
       <Link
-        href={`/product/${product.id}`}
+        href={`/product/${product.id}?from=${col}`}
         className="block group focus:outline-none"
       >
         <div

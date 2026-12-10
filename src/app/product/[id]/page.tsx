@@ -1,8 +1,9 @@
 "use client";
 
-import React, { use, useState } from "react";
+import React, { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import gsap from "gsap";
 import {
   ArrowLeft,
   Minus,
@@ -24,8 +25,67 @@ export default function ProductDetailPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromCol = searchParams.get("from");
   const { products, storeConfig, addToCart } = useStore();
   const [qty, setQty] = useState(1);
+  const containerRef = useRef<HTMLElement | null>(null);
+
+  const getOffset = () => {
+    if (fromCol === "0") return { x: -64, y: 0 };
+    if (fromCol === "2") return { x: 64, y: 0 };
+    return { x: 0, y: 54 };
+  };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const { x, y } = getOffset();
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { opacity: 0, x, y },
+        {
+          opacity: 1,
+          x: 0,
+          y: 0,
+          duration: 0.55,
+          ease: "power3.out",
+          force3D: true,
+          clearProps: "transform",
+        },
+      );
+    }, el);
+    return () => ctx.revert();
+  }, [fromCol]);
+
+  const handleAnimatedBack = () => {
+    const el = containerRef.current;
+    if (
+      !el ||
+      (typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ) {
+      router.back();
+      return;
+    }
+    const { x, y } = getOffset();
+    gsap.to(el, {
+      opacity: 0,
+      x,
+      y,
+      duration: 0.35,
+      ease: "power2.in",
+      force3D: true,
+      onComplete: () => router.back(),
+    });
+  };
 
   const product = products.find((p) => p.id === id);
 
@@ -55,11 +115,14 @@ export default function ProductDetailPage({
     <div className="min-h-[100dvh] flex flex-col">
       <StoreHeader />
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-3 pb-28 space-y-5">
+      <main
+        ref={containerRef}
+        className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-3 pb-28 space-y-5"
+      >
         <div className="flex items-center justify-between">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={handleAnimatedBack}
             className="pressable inline-flex items-center gap-2 h-10 px-4 rounded-full border text-xs sm:text-sm font-bold cursor-pointer"
             style={{
               background: "var(--surface)",

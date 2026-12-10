@@ -31,40 +31,20 @@ export default function HomePage() {
       return;
     }
 
-    gsap.registerPlugin(ScrollTrigger);
     const ctx = gsap.context(() => {
       gsap.fromTo(
         "[data-hero-enter]",
-        { opacity: 0, y: 18, scale: 0.98 },
+        { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
-          duration: 0.55,
+          duration: 0.5,
           ease: "power3.out",
-          stagger: 0.07,
+          stagger: 0.06,
+          force3D: true,
           clearProps: "transform",
         },
       );
-
-      gsap.to("[data-hero-float]", {
-        y: -6,
-        duration: 2.6,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-      });
-
-      gsap.to(hero, {
-        y: -10,
-        ease: "none",
-        scrollTrigger: {
-          trigger: hero,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.8,
-        },
-      });
     }, hero);
 
     return () => ctx.revert();
@@ -207,34 +187,6 @@ export default function HomePage() {
 
         {/* 3x3 Taobao-style Staggered Showcase */}
         <section id="showcase" className="space-y-3 scroll-mt-20">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <div>
-              <h2 className="text-base sm:text-xl font-extrabold tracking-tight">
-                {category === "All" ? "3×3 Hardware Showcase" : category}
-              </h2>
-              <p
-                className="text-[11px] sm:text-xs"
-                style={{ color: "var(--ink-muted)" }}
-              >
-                {showcaseProducts.length} item
-                {showcaseProducts.length === 1 ? "" : "s"} · Tap +Cart or Buy Now
-              </p>
-            </div>
-
-            <Link
-              href="/shop"
-              className="pressable inline-flex items-center gap-1 h-10 px-3.5 rounded-full text-xs font-bold border"
-              style={{
-                background: "var(--surface)",
-                borderColor: "var(--border)",
-                color: "var(--ink)",
-              }}
-            >
-              <span>All {products.length}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
           <TaobaoShowcaseGrid products={showcaseProducts} loading={loadingStore} />
         </section>
       </main>

@@ -26,41 +26,41 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary bottom navigation"
-      className="fixed bottom-0 inset-x-0 z-40 pointer-events-none flex justify-center px-3"
+      className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none flex justify-center px-3"
       style={{
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)",
+        transform: "translateZ(0)",
       }}
     >
       <div
-        className="pointer-events-auto glass-chrome relative w-full max-w-md h-15 rounded-full px-3 flex items-center justify-between overflow-visible"
+        className="pointer-events-auto glass-chrome relative w-64 h-15 rounded-full px-4 flex items-center justify-between"
         style={{
           boxShadow: "var(--shadow-float)",
         }}
       >
-        {/* Moving liquid indicator */}
+        {/* Moving liquid indicator around active icon */}
         <div
           aria-hidden="true"
-          className="liquid-nav-pill absolute top-1.5 bottom-1.5 left-2 w-[calc(50%-36px)] rounded-full pointer-events-none"
+          className="liquid-nav-pill absolute top-2 left-4 w-11 h-11 rounded-full pointer-events-none"
           style={{
             background: "var(--accent-soft)",
-            border: "1px solid var(--accent)",
-            opacity: 0.9,
+            boxShadow: "0 0 0 2px var(--accent)",
             transform: isCartActive
-              ? "translateX(calc(100% + 56px))"
-              : "translateX(0)",
+              ? "translate3d(180px, 0, 0)"
+              : "translate3d(0, 0, 0)",
           }}
         />
 
-        {/* Left: Shop */}
+        {/* Left: Shop icon only */}
         <Link
           href="/shop"
-          className="pressable relative z-10 flex items-center gap-1.5 w-[calc(50%-32px)] h-11 px-3 rounded-full justify-center font-bold text-xs sm:text-sm transition-colors"
+          aria-label="Shop"
+          className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
           style={{
             color: isShopActive ? "var(--accent)" : "var(--ink)",
           }}
         >
-          <Store className="w-4 h-4 sm:w-5 sm:h-5" />
-          <span>Shop</span>
+          <Store className="w-5 h-5" />
         </Link>
 
         {/* Middle: Shop Logo (refreshes the website on click) */}
@@ -82,16 +82,17 @@ export function BottomNav() {
           />
         </button>
 
-        {/* Right: Cart */}
+        {/* Right: Cart icon only */}
         <Link
           href="/cart"
-          className="pressable relative z-10 flex items-center gap-1.5 w-[calc(50%-32px)] h-11 px-3 rounded-full justify-center font-bold text-xs sm:text-sm transition-colors"
+          aria-label="Cart"
+          className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
           style={{
             color: isCartActive ? "var(--accent)" : "var(--ink)",
           }}
         >
           <span className="relative inline-flex">
-            <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
+            <ShoppingBag className="w-5 h-5" />
             {cartCount > 0 && (
               <span
                 className="absolute -top-2 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
@@ -104,7 +105,6 @@ export function BottomNav() {
               </span>
             )}
           </span>
-          <span>Cart</span>
         </Link>
       </div>
     </nav>

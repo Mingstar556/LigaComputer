@@ -47,14 +47,14 @@ export function TaobaoShowcaseGrid({
 
       gsap.fromTo(
         cards,
-        { opacity: 0, y: 20, scale: 0.96 },
+        { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
-          duration: 0.44,
+          duration: 0.38,
           ease: "power3.out",
-          stagger: { amount: 0.3, from: "start" },
+          stagger: { amount: 0.18, from: "start" },
+          force3D: true,
           clearProps: "transform",
         },
       );
@@ -119,17 +119,17 @@ export function TaobaoShowcaseGrid({
     >
       <div className="flex flex-col gap-2 sm:gap-4 md:gap-5">
         {columns[0].map(({ product, index }) => (
-          <ProductCard key={product.id} product={product} index={index} />
+          <ProductCard key={product.id} product={product} index={index} col={0} />
         ))}
       </div>
       <div className="flex flex-col gap-2 sm:gap-4 md:gap-5 taobao-col-middle">
         {columns[1].map(({ product, index }) => (
-          <ProductCard key={product.id} product={product} index={index} />
+          <ProductCard key={product.id} product={product} index={index} col={1} />
         ))}
       </div>
       <div className="flex flex-col gap-2 sm:gap-4 md:gap-5 taobao-col-right">
         {columns[2].map(({ product, index }) => (
-          <ProductCard key={product.id} product={product} index={index} />
+          <ProductCard key={product.id} product={product} index={index} col={2} />
         ))}
       </div>
     </div>
