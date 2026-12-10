@@ -169,7 +169,45 @@ function CheckoutInner() {
               <span style={{ color: "var(--ink-muted)" }}>Address</span>
               <span className="font-bold text-right">{completedOrder.address}</span>
             </div>
-            <div className="flex justify-between">
+
+            {/* Ordered items with pictures */}
+            <div
+              className="pt-2 mt-1 border-t space-y-2"
+              style={{ borderColor: "var(--border)" }}
+            >
+              {completedOrder.items.map((item) => (
+                <div
+                  key={item.productId}
+                  className="flex items-center justify-between gap-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="w-11 h-11 rounded-xl object-cover border shrink-0"
+                      style={{
+                        background: "var(--surface-elevated)",
+                        borderColor: "var(--border)",
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{item.title}</div>
+                      <div style={{ color: "var(--ink-muted)" }}>
+                        Qty {item.quantity} × {formatUsd(item.sellPrice)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="font-extrabold shrink-0">
+                    {formatUsd(item.sellPrice * item.quantity)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div
+              className="pt-2 border-t flex justify-between"
+              style={{ borderColor: "var(--border)" }}
+            >
               <span style={{ color: "var(--ink-muted)" }}>Total</span>
               <span className="font-black text-sm accent-gradient-text">
                 {formatUsd(completedOrder.totalUsd)}
