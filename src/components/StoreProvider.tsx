@@ -132,6 +132,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     setHydrated(true);
     void refreshStore();
+
+    const onFocus = () => void refreshStore();
+    window.addEventListener("focus", onFocus);
+    const interval = setInterval(() => void refreshStore(), 15000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(interval);
+    };
   }, [applyTheme, refreshStore]);
 
   useEffect(() => {

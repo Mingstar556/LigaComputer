@@ -9,8 +9,15 @@ export async function GET() {
     .filter((p) => p.active)
     .map(({ costPrice: _omit, ...rest }) => rest);
 
-  return NextResponse.json({
-    storeConfig: db.storeConfig,
-    products: publicProducts,
-  });
+  return NextResponse.json(
+    {
+      storeConfig: db.storeConfig,
+      products: publicProducts,
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+      },
+    },
+  );
 }
