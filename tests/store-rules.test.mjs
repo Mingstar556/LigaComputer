@@ -36,7 +36,7 @@ test("computeAnalytics excludes cancelled orders and calculates profit & low sto
       category: "Computer part",
       costPrice: 400,
       sellPrice: 500,
-      stock: 3,
+      stock: 2,
       image: "/products/gpu-card.svg",
       featured: true,
       active: true,
@@ -98,7 +98,7 @@ test("computeAnalytics excludes cancelled orders and calculates profit & low sto
   assert.equal(stats.totalProfit, 100);
   assert.equal(stats.marginPct, 20);
   assert.equal(stats.lowStockCount, 1);
-  assert.equal(stats.inventoryCostValue, 400 * 3 + 50 * 10);
+  assert.equal(stats.inventoryCostValue, 400 * 2 + 50 * 10);
 });
 
 test("effectivePrice and topSellingCategory calculate discounts and top category", () => {
@@ -112,7 +112,7 @@ test("effectivePrice and topSellingCategory calculate discounts and top category
       category: "Computer part",
       costPrice: 400,
       sellPrice: 500,
-      stock: 3,
+      stock: 2,
       image: "/products/gpu-card.svg",
       featured: true,
       active: true,
