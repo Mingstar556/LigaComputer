@@ -123,6 +123,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const lastStoreSnapshotRef = React.useRef<string>("");
+  const hasShuffledOnceRef = React.useRef(false);
+
   const refreshStore = useCallback(async () => {
     try {
       const res = await fetch("/api/store", { cache: "no-store" });
@@ -131,7 +134,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         products: PublicProduct[];
         storeConfig: StoreConfig;
       };
-      setProducts(shuffleProducts(data.products));
+      const snapshot = JSON.stringify({
+        products: data.products,
+        storeConfig: data.storeConfig,
+      });
+      if (snapshot === lastStoreSnapshotRef.current) {
+        return;
+      }
+      lastStoreSnapshotRef.current = snapshot;
+
+      if (!hasShuffledOnceRef.current) {
+        hasShuffledOnceRef.current = true;
+        setProducts(shuffleProducts(data.products));
+      } else {
+        // Preserve current display order when background-syncing updates
+        setProducts((prev) => {
+          const byId = new Map(data.products.map((p) => [p.id, p]));
+          const updated = prev
+            .map((p) => byId.get(p.id))
+            .filter((p): p is PublicProduct => Boolean(p));
+          const existingIds = new Set(updated.map((p) => p.id));
+          const added = data.products.filter((p) => !existingIds.has(p.id));
+          return [...updated, ...added];
+        });
+      }
       setStoreConfig(data.storeConfig);
       try {
         localStorage.setItem(
