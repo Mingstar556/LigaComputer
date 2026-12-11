@@ -55,11 +55,23 @@ html {
 body {
   margin: 0;
   background-color: var(--bg);
+  background-image:
+    radial-gradient(at 12% 8%, rgba(249, 115, 22, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 14%, rgba(251, 146, 60, 0.12) 0px, transparent 44%),
+    radial-gradient(at 50% 92%, rgba(249, 115, 22, 0.08) 0px, transparent 52%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
   line-height: 1.45;
   overflow-x: hidden;
   transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+}
+
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(at 14% 10%, rgba(124, 58, 237, 0.24) 0px, transparent 50%),
+    radial-gradient(at 86% 18%, rgba(192, 132, 252, 0.16) 0px, transparent 46%),
+    radial-gradient(at 50% 90%, rgba(79, 70, 229, 0.14) 0px, transparent 55%);
 }
 
 input,
