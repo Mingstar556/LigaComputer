@@ -34,8 +34,17 @@ function CheckoutInner() {
   const buyNowId = searchParams.get("buyNow");
   const buyNowQty = Math.max(1, Number(searchParams.get("qty") || 1));
 
-  const { cart, products, storeConfig, removeCartItem, refreshStore } =
-    useStore();
+  const {
+    cart,
+    products,
+    storeConfig,
+    user,
+    isOnline,
+    removeCartItem,
+    refreshStore,
+    saveOrderToHistory,
+    queueOfflineOrder,
+  } = useStore();
 
   const [customerName, setCustomerName] = useState("");
   const [telegramOrPhone, setTelegramOrPhone] = useState("");
@@ -61,6 +70,14 @@ function CheckoutInner() {
   useEffect(() => {
     setPaymentMethod((prev) => resolvePaymentMethod(city, prev));
   }, [city]);
+
+  useEffect(() => {
+    if (!user) return;
+    setCustomerName((prev) => prev || user.name || "");
+    setTelegramOrPhone((prev) => prev || user.contact || "");
+    setCity((prev) => (user.city && prev === "Phnom Penh" ? user.city : prev));
+    setAddress((prev) => prev || user.address || "");
+  }, [user]);
 
   const checkoutItems = useMemo(() => {
     if (buyNowId) {
@@ -131,23 +148,62 @@ function CheckoutInner() {
       return;
     }
 
+    const payload = {
+      customerName,
+      telegramOrPhone,
+      city,
+      address,
+      paymentMethod: resolvePaymentMethod(city, paymentMethod),
+      discountCode: appliedPromo?.code,
+      items: checkoutItems.map((i) => ({
+        productId: i.product.id,
+        quantity: i.quantity,
+      })),
+    };
+
+    const buildOfflineOrder = (): Order => ({
+      id: `off-${Date.now()}`,
+      orderCode: `OFFLINE-${String(Date.now()).slice(-5)}`,
+      customerName,
+      telegramOrPhone,
+      city,
+      address,
+      paymentMethod: payload.paymentMethod,
+      status: "Pending",
+      items: checkoutItems.map((i) => ({
+        productId: i.product.id,
+        title: i.product.title,
+        sku: i.product.sku,
+        quantity: i.quantity,
+        costPrice: 0,
+        sellPrice: effectivePrice(i.product),
+        image: i.product.image,
+      })),
+      discountCode: appliedPromo?.code,
+      discountUsd: discountUsd > 0 ? discountUsd : undefined,
+      totalUsd,
+      totalKhr,
+      totalCost: 0,
+      createdAt: new Date().toISOString(),
+    });
+
     setSubmitting(true);
     try {
+      if (!isOnline) {
+        queueOfflineOrder(payload);
+        const offlineOrder = buildOfflineOrder();
+        saveOrderToHistory(offlineOrder);
+        if (!buyNowId) {
+          checkoutItems.forEach((i) => removeCartItem(i.product.id));
+        }
+        setCompletedOrder(offlineOrder);
+        return;
+      }
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          telegramOrPhone,
-          city,
-          address,
-          paymentMethod: resolvePaymentMethod(city, paymentMethod),
-          discountCode: appliedPromo?.code,
-          items: checkoutItems.map((i) => ({
-            productId: i.product.id,
-            quantity: i.quantity,
-          })),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json()) as { order?: Order; error?: string };
       if (!res.ok || !data.order) {
@@ -155,6 +211,7 @@ function CheckoutInner() {
         return;
       }
 
+      saveOrderToHistory(data.order);
       if (!buyNowId) {
         checkoutItems.forEach((i) => removeCartItem(i.product.id));
       }
@@ -166,7 +223,13 @@ function CheckoutInner() {
         setCompletedOrder(data.order);
       }
     } catch {
-      setError("Network error while placing order.");
+      queueOfflineOrder(payload);
+      const offlineOrder = buildOfflineOrder();
+      saveOrderToHistory(offlineOrder);
+      if (!buyNowId) {
+        checkoutItems.forEach((i) => removeCartItem(i.product.id));
+      }
+      setCompletedOrder(offlineOrder);
     } finally {
       setSubmitting(false);
     }

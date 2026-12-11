@@ -9,10 +9,23 @@ import React, {
   useState,
 } from "react";
 import { INITIAL_DB } from "@/lib/seed";
-import type { CartItem, Product, StoreConfig } from "@/lib/types";
+import type { CartItem, Order, Product, StoreConfig, User } from "@/lib/types";
 import { SplashIntro } from "./SplashIntro";
 
 export type PublicProduct = Omit<Product, "costPrice">;
+export type PublicUser = Omit<User, "passwordHash">;
+
+export interface QueuedOrderPayload {
+  localId: string;
+  customerName: string;
+  telegramOrPhone: string;
+  city: string;
+  address: string;
+  paymentMethod: "COD" | "KHQR";
+  discountCode?: string;
+  items: Array<{ productId: string; quantity: number }>;
+  createdAt: string;
+}
 
 interface ToastState {
   id: number;
@@ -22,10 +35,18 @@ interface ToastState {
 interface StoreContextValue {
   theme: "light" | "dark";
   toggleTheme: () => void;
+  isOnline: boolean;
   products: PublicProduct[];
   storeConfig: StoreConfig;
   loadingStore: boolean;
   refreshStore: () => Promise<void>;
+  user: PublicUser | null;
+  refreshUser: () => Promise<void>;
+  logoutUser: () => Promise<void>;
+  orderHistory: Order[];
+  saveOrderToHistory: (order: Order) => void;
+  queueOfflineOrder: (payload: Omit<QueuedOrderPayload, "localId" | "createdAt">) => QueuedOrderPayload;
+  pendingOfflineCount: number;
   cart: CartItem[];
   cartCount: number;
   addToCart: (productId: string, qty?: number) => void;
@@ -42,6 +63,9 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 const CART_STORAGE_KEY = "liga_computer_cart_v1";
 const THEME_STORAGE_KEY = "liga_computer_theme_v1";
+const STORE_CACHE_KEY = "liga_store_cache_v1";
+const HISTORY_CACHE_KEY = "liga_order_history_v1";
+const OFFLINE_QUEUE_KEY = "liga_offline_orders_v1";
 
 const DEFAULT_PUBLIC_PRODUCTS: PublicProduct[] = INITIAL_DB.products
   .filter((p) => p.active)
@@ -65,6 +89,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     INITIAL_DB.storeConfig,
   );
   const [loadingStore, setLoadingStore] = useState(true);
+  const [isOnline, setIsOnline] = useState(true);
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [orderHistory, setOrderHistory] = useState<Order[]>([]);
+  const [pendingOfflineCount, setPendingOfflineCount] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -105,19 +133,155 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       };
       setProducts(shuffleProducts(data.products));
       setStoreConfig(data.storeConfig);
+      try {
+        localStorage.setItem(
+          STORE_CACHE_KEY,
+          JSON.stringify({ products: data.products, storeConfig: data.storeConfig }),
+        );
+      } catch {
+        // ignore storage quota errors
+      }
       if (
         typeof localStorage !== "undefined" &&
         !localStorage.getItem(THEME_STORAGE_KEY)
       ) {
         applyTheme(data.storeConfig.defaultTheme);
       }
+    } catch {
+      // keep cached/default store when offline
     } finally {
       setLoadingStore(false);
     }
   }, [applyTheme]);
 
-  useEffect(() => {
+  const saveOrderToHistory = useCallback((order: Order) => {
+    setOrderHistory((prev) => {
+      const next = [order, ...prev.filter((o) => o.id !== order.id)];
+      try {
+        localStorage.setItem(HISTORY_CACHE_KEY, JSON.stringify(next.slice(0, 50)));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const refreshUser = useCallback(async () => {
     try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { user: PublicUser | null };
+      setUser(data.user);
+      if (data.user) {
+        const hRes = await fetch("/api/orders/history", { cache: "no-store" });
+        if (hRes.ok) {
+          const hData = (await hRes.json()) as { orders: Order[] };
+          setOrderHistory((prev) => {
+            const merged = [...hData.orders];
+            for (const p of prev) {
+              if (!merged.some((m) => m.id === p.id)) merged.push(p);
+            }
+            return merged;
+          });
+        }
+      }
+    } catch {
+      // offline
+    }
+  }, []);
+
+  const logoutUser = useCallback(async () => {
+    await fetch("/api/auth/login", { method: "DELETE" }).catch(() => undefined);
+    setUser(null);
+    showToast("Signed out");
+  }, [showToast]);
+
+  const queueOfflineOrder = useCallback(
+    (payload: Omit<QueuedOrderPayload, "localId" | "createdAt">) => {
+      const entry: QueuedOrderPayload = {
+        ...payload,
+        localId: `off-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+        const list = raw ? (JSON.parse(raw) as QueuedOrderPayload[]) : [];
+        list.push(entry);
+        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(list));
+        setPendingOfflineCount(list.length);
+      } catch {
+        // ignore
+      }
+      return entry;
+    },
+    [],
+  );
+
+  const syncOfflineOrders = useCallback(async () => {
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      if (!raw) return;
+      const list = JSON.parse(raw) as QueuedOrderPayload[];
+      if (!Array.isArray(list) || list.length === 0) return;
+
+      const remaining: QueuedOrderPayload[] = [];
+      let synced = 0;
+      for (const item of list) {
+        try {
+          const res = await fetch("/api/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          });
+          if (res.ok) {
+            const data = (await res.json()) as { order?: Order };
+            if (data.order) saveOrderToHistory(data.order);
+            synced += 1;
+          } else {
+            remaining.push(item);
+          }
+        } catch {
+          remaining.push(item);
+        }
+      }
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+      setPendingOfflineCount(remaining.length);
+      if (synced > 0) {
+        showToast(`Synced ${synced} offline order${synced > 1 ? "s" : ""}`);
+        void refreshStore();
+      }
+    } catch {
+      // ignore
+    }
+  }, [refreshStore, saveOrderToHistory, showToast]);
+
+  useEffect(() => {
+    if (typeof navigator !== "undefined") {
+      setIsOnline(navigator.onLine);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      }
+    }
+    try {
+      const cachedStore = localStorage.getItem(STORE_CACHE_KEY);
+      if (cachedStore) {
+        const parsed = JSON.parse(cachedStore) as {
+          products?: PublicProduct[];
+          storeConfig?: StoreConfig;
+        };
+        if (parsed.products) setProducts(shuffleProducts(parsed.products));
+        if (parsed.storeConfig) setStoreConfig(parsed.storeConfig);
+      }
+      const cachedHistory = localStorage.getItem(HISTORY_CACHE_KEY);
+      if (cachedHistory) {
+        const parsedH = JSON.parse(cachedHistory) as Order[];
+        if (Array.isArray(parsedH)) setOrderHistory(parsedH);
+      }
+      const queued = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      if (queued) {
+        const parsedQ = JSON.parse(queued) as QueuedOrderPayload[];
+        if (Array.isArray(parsedQ)) setPendingOfflineCount(parsedQ.length);
+      }
       const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
       if (savedTheme === "dark" || savedTheme === "light") {
         applyTheme(savedTheme);
@@ -132,15 +296,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     setHydrated(true);
     void refreshStore();
+    void refreshUser();
 
+    const onOnline = () => {
+      setIsOnline(true);
+      void syncOfflineOrders();
+      void refreshStore();
+    };
+    const onOffline = () => setIsOnline(false);
     const onFocus = () => void refreshStore();
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     window.addEventListener("focus", onFocus);
     const interval = setInterval(() => void refreshStore(), 15000);
     return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       window.removeEventListener("focus", onFocus);
       clearInterval(interval);
     };
-  }, [applyTheme, refreshStore]);
+  }, [applyTheme, refreshStore, refreshUser, syncOfflineOrders]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -242,10 +417,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       theme,
       toggleTheme,
+      isOnline,
       products,
       storeConfig,
       loadingStore,
       refreshStore,
+      user,
+      refreshUser,
+      logoutUser,
+      orderHistory,
+      saveOrderToHistory,
+      queueOfflineOrder,
+      pendingOfflineCount,
       cart,
       cartCount,
       addToCart,
@@ -260,10 +443,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [
       theme,
       toggleTheme,
+      isOnline,
       products,
       storeConfig,
       loadingStore,
       refreshStore,
+      user,
+      refreshUser,
+      logoutUser,
+      orderHistory,
+      saveOrderToHistory,
+      queueOfflineOrder,
+      pendingOfflineCount,
       cart,
       cartCount,
       addToCart,

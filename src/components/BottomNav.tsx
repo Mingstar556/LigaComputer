@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingBag, Store } from "lucide-react";
+import { History, ShoppingBag, Store } from "lucide-react";
 import { useStore } from "./StoreProvider";
 
 export function BottomNav() {
@@ -12,6 +12,7 @@ export function BottomNav() {
   const [spinning, setSpinning] = useState(false);
 
   const isCartActive = pathname.startsWith("/cart");
+  const isHistoryActive = pathname.startsWith("/history");
   const isShopActive =
     pathname === "/" ||
     pathname.startsWith("/shop") ||
@@ -36,31 +37,19 @@ export function BottomNav() {
       }}
     >
       <div
-        className="pointer-events-auto glass-chrome relative w-64 h-15 rounded-full px-4 flex items-center justify-between"
+        className="pointer-events-auto glass-chrome relative w-72 h-15 rounded-full px-4 flex items-center justify-between"
         style={{
           boxShadow: "var(--shadow-float)",
         }}
       >
-        {/* Moving liquid indicator around active icon */}
-        <div
-          aria-hidden="true"
-          className="liquid-nav-pill absolute top-2 left-4 w-11 h-11 rounded-full pointer-events-none"
-          style={{
-            background: "var(--accent-soft)",
-            boxShadow: "0 0 0 2px var(--accent)",
-            transform: isCartActive
-              ? "translate3d(180px, 0, 0)"
-              : "translate3d(0, 0, 0)",
-          }}
-        />
-
-        {/* Left: Shop icon only */}
+        {/* Left: Shop */}
         <Link
           href="/shop"
           aria-label="Shop"
           className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
           style={{
             color: isShopActive ? "var(--accent)" : "var(--ink)",
+            background: isShopActive ? "var(--accent-soft)" : "transparent",
           }}
         >
           <Store className="w-5 h-5" />
@@ -85,13 +74,28 @@ export function BottomNav() {
           />
         </button>
 
-        {/* Right: Cart icon only */}
+        {/* History */}
+        <Link
+          href="/history"
+          aria-label="Order History"
+          title="Order History"
+          className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
+          style={{
+            color: isHistoryActive ? "var(--accent)" : "var(--ink)",
+            background: isHistoryActive ? "var(--accent-soft)" : "transparent",
+          }}
+        >
+          <History className="w-5 h-5" />
+        </Link>
+
+        {/* Right: Cart */}
         <Link
           href="/cart"
           aria-label="Cart"
           className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
           style={{
             color: isCartActive ? "var(--accent)" : "var(--ink)",
+            background: isCartActive ? "var(--accent-soft)" : "transparent",
           }}
         >
           <span className="relative inline-flex">

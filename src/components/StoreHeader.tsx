@@ -2,11 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { Headphones, Moon, Sun } from "lucide-react";
+import { Headphones, Moon, Sun, User, WifiOff } from "lucide-react";
 import { useStore } from "./StoreProvider";
 
 export function StoreHeader() {
-  const { storeConfig, theme, toggleTheme } = useStore();
+  const { storeConfig, theme, toggleTheme, user, isOnline } = useStore();
 
   return (
     <>
@@ -55,7 +55,33 @@ export function StoreHeader() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {!isOnline && (
+              <span
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500"
+                title="Offline mode: browsing cached store"
+              >
+                <WifiOff className="w-3 h-3" />
+                <span className="hidden sm:inline">Offline</span>
+              </span>
+            )}
+
+            <Link
+              href="/account"
+              className="pressable inline-flex items-center gap-1.5 h-10 px-3 rounded-full text-xs font-semibold border"
+              style={{
+                background: "var(--surface)",
+                borderColor: "var(--border)",
+                color: "var(--ink)",
+              }}
+              aria-label="Account"
+            >
+              <User className="w-4 h-4" style={{ color: "var(--accent)" }} />
+              <span className="hidden sm:inline max-w-[84px] truncate">
+                {user ? user.name : "Sign In"}
+              </span>
+            </Link>
+
             <Link
               href="/support"
               className="pressable inline-flex items-center gap-1.5 h-10 px-3 rounded-full text-xs font-semibold border"

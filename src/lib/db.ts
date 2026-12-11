@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { neon } from "@neondatabase/serverless";
 import { INITIAL_DB } from "./seed";
-import { DEFAULT_CATEGORIES, type LocalDatabase } from "./types";
+import { DEFAULT_CATEGORIES, type LocalDatabase, type User } from "./types";
 
 const DATA_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), "liga-computer-data")
@@ -27,6 +27,17 @@ async function ensurePgTable() {
         id TEXT PRIMARY KEY,
         payload JSONB NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS liga_users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        contact TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        city TEXT,
+        address TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
     const rows = await sql`SELECT id FROM liga_store_state WHERE id = 'main'`;
@@ -74,6 +85,7 @@ function normalizeDb(db: LocalDatabase): LocalDatabase {
           : categories,
     },
     discounts: Array.isArray(db.discounts) ? db.discounts : [],
+    users: Array.isArray(db.users) ? db.users : [],
   };
 }
 
@@ -120,4 +132,47 @@ export async function mutateDb<T>(
   writeQueue = task.catch(() => undefined);
   await task;
   return result;
+}
+
+export async function findUserByContact(contact: string): Promise<User | null> {
+  const norm = contact.trim().toLowerCase();
+  const sql = await ensurePgTable();
+  if (sql) {
+    const rows = await sql`
+      SELECT id, name, contact, password_hash AS "passwordHash", city, address, created_at AS "createdAt"
+      FROM liga_users WHERE LOWER(contact) = ${norm} LIMIT 1
+    `;
+    return (rows[0] as User | undefined) || null;
+  }
+  const db = await readDb();
+  return (db.users || []).find((u) => u.contact.toLowerCase() === norm) || null;
+}
+
+export async function findUserById(id: string): Promise<User | null> {
+  const sql = await ensurePgTable();
+  if (sql) {
+    const rows = await sql`
+      SELECT id, name, contact, password_hash AS "passwordHash", city, address, created_at AS "createdAt"
+      FROM liga_users WHERE id = ${id} LIMIT 1
+    `;
+    return (rows[0] as User | undefined) || null;
+  }
+  const db = await readDb();
+  return (db.users || []).find((u) => u.id === id) || null;
+}
+
+export async function createUserRecord(user: User): Promise<User> {
+  const sql = await ensurePgTable();
+  if (sql) {
+    await sql`
+      INSERT INTO liga_users (id, name, contact, password_hash, city, address, created_at)
+      VALUES (${user.id}, ${user.name}, ${user.contact.toLowerCase()}, ${user.passwordHash}, ${user.city || null}, ${user.address || null}, ${user.createdAt})
+    `;
+    return user;
+  }
+  await mutateDb((db) => {
+    db.users = db.users || [];
+    db.users.push({ ...user, contact: user.contact.toLowerCase() });
+  });
+  return user;
 }
