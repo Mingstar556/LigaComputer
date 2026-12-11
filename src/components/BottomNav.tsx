@@ -21,11 +21,21 @@ export function BottomNav() {
 
   const handleLogoRefresh = () => {
     setSpinning(true);
-    setTimeout(() => {
-      if (typeof window !== "undefined") {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      setTimeout(() => {
         window.location.reload();
-      }
-    }, 240);
+      }, 280);
+    }
+  };
+
+  const handleShopClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (pathname !== "/shop") return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => {
+      window.location.reload();
+    }, 280);
   };
 
   return (
@@ -46,6 +56,7 @@ export function BottomNav() {
         {/* Shop */}
         <Link
           href="/shop"
+          onClick={handleShopClick}
           aria-label="Shop"
           className="pressable relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-colors"
           style={{

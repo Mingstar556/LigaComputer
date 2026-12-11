@@ -79,37 +79,43 @@ export function SearchAndCategories({
   }, [activeCategory, categories.length]);
 
   return (
-    <section aria-label="Search and categories" className="space-y-3">
-      {/* Larger search bar directly on top of the 4-column rounded category grid */}
+    <>
+      {/* Sticky search bar directly below the sticky header */}
       <div
-        className="surface-card rounded-full flex items-center gap-3 px-4 sm:px-5 h-12 sm:h-14"
-        style={{ boxShadow: "var(--shadow-card)" }}
+        className="sticky z-20 pt-0.5 pb-1"
+        style={{ top: "calc(env(safe-area-inset-top, 0px) + 60px)" }}
       >
-        <Search className="w-5 h-5 shrink-0" style={{ color: "var(--accent)" }} />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search PC, RTX GPU, router, printer, license..."
-          enterKeyHint="search"
-          aria-label="Search products"
-          className="w-full bg-transparent outline-none text-base font-medium placeholder:text-sm"
-          style={{ color: "var(--ink)" }}
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => onSearchChange("")}
-            aria-label="Clear search"
-            className="pressable w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
-            style={{ background: "var(--surface)" }}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
+        <div
+          className="surface-card rounded-full flex items-center gap-3 px-4 sm:px-5 h-12 sm:h-14"
+          style={{ boxShadow: "var(--shadow-card)" }}
+        >
+          <Search className="w-5 h-5 shrink-0" style={{ color: "var(--accent)" }} />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search PC, RTX GPU, router, printer, license..."
+            enterKeyHint="search"
+            aria-label="Search products"
+            className="w-full bg-transparent outline-none text-base font-medium placeholder:text-sm"
+            style={{ color: "var(--ink)" }}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="Clear search"
+              className="pressable w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+              style={{ background: "var(--surface)" }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 4-column rounded category buttons with liquid moving indicator */}
+      <section aria-label="Categories" className="space-y-3">
+        {/* 4-column rounded category buttons with liquid moving indicator */}
       <div ref={gridRef} className="relative grid grid-cols-4 gap-1.5 sm:gap-2.5">
         {indicator.ready && (
           <div
@@ -174,5 +180,6 @@ export function SearchAndCategories({
         })}
       </div>
     </section>
+    </>
   );
 }

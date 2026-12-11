@@ -2,11 +2,22 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Headphones, Moon, Sun, User, WifiOff } from "lucide-react";
 import { useStore } from "./StoreProvider";
 
 export function StoreHeader() {
+  const pathname = usePathname();
   const { storeConfig, theme, toggleTheme, user, isOnline } = useStore();
+
+  const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (pathname !== "/") return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => {
+      window.location.reload();
+    }, 280);
+  };
 
   return (
     <>
@@ -30,6 +41,7 @@ export function StoreHeader() {
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
           <Link
             href="/"
+            onClick={handleHomeClick}
             className="flex items-center gap-2.5 min-w-0 pressable"
             aria-label="Liga computer home"
           >
