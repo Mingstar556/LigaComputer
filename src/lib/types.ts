@@ -79,6 +79,13 @@ export interface OrderItem {
   image: string;
 }
 
+export interface UserVoucher {
+  id: string;
+  code: string;
+  value: number;
+  used: boolean;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -86,6 +93,8 @@ export interface User {
   passwordHash: string;
   city?: string;
   address?: string;
+  points?: number;
+  vouchers?: UserVoucher[];
   createdAt: string;
 }
 

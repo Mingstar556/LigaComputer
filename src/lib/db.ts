@@ -39,9 +39,13 @@ async function ensurePgTable() {
         password_hash TEXT NOT NULL,
         city TEXT,
         address TEXT,
+        points INTEGER NOT NULL DEFAULT 0,
+        vouchers JSONB NOT NULL DEFAULT '[]'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE liga_users ADD COLUMN IF NOT EXISTS points INTEGER NOT NULL DEFAULT 0`;
+    await sql`ALTER TABLE liga_users ADD COLUMN IF NOT EXISTS vouchers JSONB NOT NULL DEFAULT '[]'::jsonb`;
     const rows = await sql`SELECT id FROM liga_store_state WHERE id = 'main'`;
     if (rows.length === 0) {
       await sql`
@@ -141,7 +145,7 @@ export async function findUserByContact(contact: string): Promise<User | null> {
   const sql = await ensurePgTable();
   if (sql) {
     const rows = await sql`
-      SELECT id, name, contact, password_hash AS "passwordHash", city, address, created_at AS "createdAt"
+      SELECT id, name, contact, password_hash AS "passwordHash", city, address, points, vouchers, created_at AS "createdAt"
       FROM liga_users WHERE LOWER(contact) = ${norm} LIMIT 1
     `;
     return (rows[0] as User | undefined) || null;
@@ -154,7 +158,7 @@ export async function findUserById(id: string): Promise<User | null> {
   const sql = await ensurePgTable();
   if (sql) {
     const rows = await sql`
-      SELECT id, name, contact, password_hash AS "passwordHash", city, address, created_at AS "createdAt"
+      SELECT id, name, contact, password_hash AS "passwordHash", city, address, points, vouchers, created_at AS "createdAt"
       FROM liga_users WHERE id = ${id} LIMIT 1
     `;
     return (rows[0] as User | undefined) || null;
@@ -167,14 +171,59 @@ export async function createUserRecord(user: User): Promise<User> {
   const sql = await ensurePgTable();
   if (sql) {
     await sql`
-      INSERT INTO liga_users (id, name, contact, password_hash, city, address, created_at)
-      VALUES (${user.id}, ${user.name}, ${user.contact.toLowerCase()}, ${user.passwordHash}, ${user.city || null}, ${user.address || null}, ${user.createdAt})
+      INSERT INTO liga_users (id, name, contact, password_hash, city, address, points, vouchers, created_at)
+      VALUES (${user.id}, ${user.name}, ${user.contact.toLowerCase()}, ${user.passwordHash}, ${user.city || null}, ${user.address || null}, ${user.points || 0}, ${JSON.stringify(user.vouchers || [])}::jsonb, ${user.createdAt})
     `;
     return user;
   }
   await mutateDb((db) => {
     db.users = db.users || [];
-    db.users.push({ ...user, contact: user.contact.toLowerCase() });
+    db.users.push({ ...user, contact: user.contact.toLowerCase(), points: user.points || 0, vouchers: user.vouchers || [] });
   });
   return user;
+}
+
+export async function addUserPoints(userId: string, delta: number): Promise<void> {
+  if (delta <= 0) return;
+  const sql = await ensurePgTable();
+  if (sql) {
+    await sql`UPDATE liga_users SET points = COALESCE(points, 0) + ${delta} WHERE id = ${userId}`;
+    return;
+  }
+  await mutateDb((db) => {
+    const u = (db.users || []).find((x) => x.id === userId);
+    if (u) u.points = (u.points || 0) + delta;
+  });
+}
+
+export async function redeemFiveDollarVoucher(userId: string): Promise<{ code: string; points: number } | { error: string }> {
+  const code = `LIGA5-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const voucher = { id: `v-${Date.now()}`, code, value: 5, used: false };
+  const sql = await ensurePgTable();
+  if (sql) {
+    const rows = await sql`
+      UPDATE liga_users
+      SET points = points - 100,
+          vouchers = COALESCE(vouchers, '[]'::jsonb) || ${JSON.stringify([voucher])}::jsonb
+      WHERE id = ${userId} AND COALESCE(points, 0) >= 100
+      RETURNING points
+    `;
+    if (rows.length === 0) return { error: "Need 100 points to redeem a $5 voucher." };
+    await mutateDb((db) => {
+      db.discounts = db.discounts || [];
+      db.discounts.unshift({ id: `disc-${Date.now()}`, code, type: "fixed", value: 5, active: true });
+    });
+    return { code, points: Number(rows[0].points) };
+  }
+  return mutateDb((db) => {
+    const u = (db.users || []).find((x) => x.id === userId);
+    if (!u || (u.points || 0) < 100) {
+      return { error: "Need 100 points to redeem a $5 voucher." };
+    }
+    u.points = (u.points || 0) - 100;
+    u.vouchers = [...(u.vouchers || []), voucher];
+    db.discounts = db.discounts || [];
+    db.discounts.unshift({ id: `disc-${Date.now()}`, code, type: "fixed", value: 5, active: true });
+    return { code, points: u.points };
+  });
 }

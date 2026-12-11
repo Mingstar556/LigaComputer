@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, History, LogOut, Shield, UserPlus } from "lucide-react";
+import { ArrowLeft, Copy, Gift, History, LogOut, Shield, UserPlus } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { StoreHeader } from "@/components/StoreHeader";
 import { useStore } from "@/components/StoreProvider";
@@ -84,6 +84,65 @@ export default function AccountPage() {
                 <p className="text-xs mt-0.5" style={{ color: "var(--ink-muted)" }}>
                   {user.address}
                 </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl p-4 border space-y-2.5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold" style={{ color: "var(--ink-muted)" }}>
+                  Reward Points (1 pt / $1 spent)
+                </span>
+                <span className="text-lg font-black accent-gradient-text">
+                  {user.points || 0} pts
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={(user.points || 0) < 100 || loading}
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    const res = await fetch("/api/auth/redeem", { method: "POST" });
+                    const data = (await res.json()) as { code?: string; error?: string };
+                    if (res.ok && data.code) {
+                      await refreshUser();
+                      showToast(`Redeemed $5 voucher: ${data.code}`);
+                    } else {
+                      showToast(data.error || "Need 100 points");
+                    }
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                className="pressable accent-gradient-btn w-full h-10 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
+              >
+                <Gift className="w-4 h-4" />
+                <span>Redeem 100 pts → $5 Off Voucher</span>
+              </button>
+
+              {user.vouchers && user.vouchers.length > 0 && (
+                <div className="pt-2 border-t space-y-1.5" style={{ borderColor: "var(--border)" }}>
+                  <div className="text-[11px] font-bold" style={{ color: "var(--ink-muted)" }}>
+                    Your $5 Vouchers (use at checkout)
+                  </div>
+                  {user.vouchers.map((v) => (
+                    <div key={v.id} className="flex items-center justify-between text-xs font-bold">
+                      <span className="accent-gradient-text">{v.code} (${v.value} off)</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(v.code).catch(() => undefined);
+                          showToast(`Copied ${v.code}`);
+                        }}
+                        className="h-7 px-2.5 rounded-lg border inline-flex items-center gap-1 cursor-pointer"
+                        style={{ borderColor: "var(--border)" }}
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>Copy</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
 

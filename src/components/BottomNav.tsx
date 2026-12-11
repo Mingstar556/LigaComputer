@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, ShoppingBag, Store } from "lucide-react";
+import { History, ShoppingBag, Store, User } from "lucide-react";
 import { useStore } from "./StoreProvider";
 
 export function BottomNav() {
@@ -13,6 +13,7 @@ export function BottomNav() {
 
   const isCartActive = pathname.startsWith("/cart");
   const isHistoryActive = pathname.startsWith("/history");
+  const isAccountActive = pathname.startsWith("/account");
   const isShopActive =
     pathname === "/" ||
     pathname.startsWith("/shop") ||
@@ -37,22 +38,36 @@ export function BottomNav() {
       }}
     >
       <div
-        className="pointer-events-auto glass-chrome relative w-72 h-15 rounded-full px-4 flex items-center justify-between"
+        className="pointer-events-auto glass-chrome relative w-80 h-15 rounded-full px-3 flex items-center justify-between"
         style={{
           boxShadow: "var(--shadow-float)",
         }}
       >
-        {/* Left: Shop */}
+        {/* Shop */}
         <Link
           href="/shop"
           aria-label="Shop"
-          className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
+          className="pressable relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-colors"
           style={{
             color: isShopActive ? "var(--accent)" : "var(--ink)",
             background: isShopActive ? "var(--accent-soft)" : "transparent",
           }}
         >
           <Store className="w-5 h-5" />
+        </Link>
+
+        {/* History */}
+        <Link
+          href="/history"
+          aria-label="Order History"
+          title="Order History"
+          className="pressable relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-colors"
+          style={{
+            color: isHistoryActive ? "var(--accent)" : "var(--ink)",
+            background: isHistoryActive ? "var(--accent-soft)" : "transparent",
+          }}
+        >
+          <History className="w-5 h-5" />
         </Link>
 
         {/* Middle: Shop Logo (refreshes the website on click) */}
@@ -74,25 +89,11 @@ export function BottomNav() {
           />
         </button>
 
-        {/* History */}
-        <Link
-          href="/history"
-          aria-label="Order History"
-          title="Order History"
-          className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
-          style={{
-            color: isHistoryActive ? "var(--accent)" : "var(--ink)",
-            background: isHistoryActive ? "var(--accent-soft)" : "transparent",
-          }}
-        >
-          <History className="w-5 h-5" />
-        </Link>
-
-        {/* Right: Cart */}
+        {/* Cart */}
         <Link
           href="/cart"
           aria-label="Cart"
-          className="pressable relative z-10 w-11 h-11 rounded-full flex items-center justify-center transition-colors"
+          className="pressable relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-colors"
           style={{
             color: isCartActive ? "var(--accent)" : "var(--ink)",
             background: isCartActive ? "var(--accent-soft)" : "transparent",
@@ -112,6 +113,20 @@ export function BottomNav() {
               </span>
             )}
           </span>
+        </Link>
+
+        {/* Account */}
+        <Link
+          href="/account"
+          aria-label="Account"
+          title="Account & Rewards"
+          className="pressable relative z-10 w-10 h-10 rounded-full flex items-center justify-center transition-colors"
+          style={{
+            color: isAccountActive ? "var(--accent)" : "var(--ink)",
+            background: isAccountActive ? "var(--accent-soft)" : "transparent",
+          }}
+        >
+          <User className="w-5 h-5" />
         </Link>
       </div>
     </nav>
