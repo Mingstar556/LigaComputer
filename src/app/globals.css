@@ -29,15 +29,15 @@ html[data-theme="dark"] {
   --ink: #ffffff;
   --ink-muted: #a1a1aa;
   --border: rgba(255, 255, 255, 0.12);
-  --accent: #a855f7;
-  --accent-strong: #9333ea;
+  --accent: #fb923c;
+  --accent-strong: #f97316;
   --accent-ink: #ffffff;
-  --accent-bg: linear-gradient(135deg, #6d28d9 0%, #9333ea 45%, #c084fc 100%);
-  --accent-soft: rgba(168, 85, 247, 0.2);
+  --accent-bg: linear-gradient(135deg, #f97316 0%, #fb923c 55%, #ea580c 100%);
+  --accent-soft: rgba(249, 115, 22, 0.18);
   --glass-bg: rgba(12, 12, 18, 0.9);
   --glass-border: rgba(255, 255, 255, 0.12);
   --shadow-card: 0 16px 36px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --shadow-float: 0 24px 52px -12px rgba(0, 0, 0, 0.92), 0 8px 26px -6px rgba(168, 85, 247, 0.42);
+  --shadow-float: 0 24px 52px -12px rgba(0, 0, 0, 0.92), 0 8px 26px -6px rgba(249, 115, 22, 0.34);
   color-scheme: dark;
 }
 
@@ -69,9 +69,9 @@ body {
 
 html[data-theme="dark"] body {
   background-image:
-    radial-gradient(at 14% 10%, rgba(124, 58, 237, 0.24) 0px, transparent 50%),
-    radial-gradient(at 86% 18%, rgba(192, 132, 252, 0.16) 0px, transparent 46%),
-    radial-gradient(at 50% 90%, rgba(79, 70, 229, 0.14) 0px, transparent 55%);
+    radial-gradient(at 14% 10%, rgba(249, 115, 22, 0.2) 0px, transparent 50%),
+    radial-gradient(at 86% 18%, rgba(251, 146, 60, 0.14) 0px, transparent 46%),
+    radial-gradient(at 50% 90%, rgba(234, 88, 12, 0.12) 0px, transparent 55%);
 }
 
 input,
@@ -130,7 +130,7 @@ button,
 }
 
 html[data-theme="dark"] .accent-gradient-btn {
-  box-shadow: 0 10px 26px -6px rgba(168, 85, 247, 0.52);
+  box-shadow: 0 10px 26px -6px rgba(249, 115, 22, 0.48);
 }
 
 .accent-gradient-text {

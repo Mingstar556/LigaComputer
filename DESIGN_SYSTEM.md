@@ -4,7 +4,7 @@
 
 | Layer | Light Mode | Dark Mode | Purpose |
 | --- | --- | --- | --- |
-| **Primitive** | `#fafafa`, `#ffffff`, `#09090b`, `#f97316` | `#050507`, `#171721`, `#ffffff`, `#7c3aed → #c084fc` | Raw palette values |
+| **Primitive** | `#fafafa`, `#ffffff`, `#09090b`, `#f97316` | `#050507`, `#171721`, `#ffffff`, `#f97316 → #fb923c` | Raw palette values |
 | **Semantic** | `--bg`, `--surface-elevated`, `--ink`, `--accent` | `--bg`, `--surface-elevated`, `--ink`, `--accent-bg` | Theme-adaptive roles |
 | **Component** | `.surface-card`, `.glass-chrome`, `.accent-gradient-btn`, `.liquid-nav-pill` | Same tokens, auto-swapped via `[data-theme="dark"]` | Shared UI primitives |
 
