@@ -68,7 +68,6 @@ export async function POST(req: Request) {
           status: 409 as const,
         };
       }
-      product.stock -= qty;
       orderItems.push({
         productId: product.id,
         title: product.title,
@@ -113,10 +112,11 @@ export async function POST(req: Request) {
       city,
       address,
       paymentMethod: finalPayment,
-      status: finalPayment === "KHQR" ? "Pending" : "Confirmed",
+      status: "Pending",
       items: orderItems,
       discountCode: appliedCode,
       discountUsd: discountUsd > 0 ? discountUsd : undefined,
+      stockDeducted: false,
       totalUsd,
       totalKhr,
       totalCost,
