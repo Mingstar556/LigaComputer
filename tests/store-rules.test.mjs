@@ -6,6 +6,7 @@ const { CAMBODIA_CITIES, isPhnomPenh } = require("../.tmp-test/cambodia.js");
 const {
   allowedPaymentMethods,
   computeAnalytics,
+  effectivePrice,
   resolvePaymentMethod,
   toKhr,
 } = require("../.tmp-test/store-rules.js");
@@ -98,4 +99,64 @@ test("computeAnalytics excludes cancelled orders and calculates profit & low sto
   assert.equal(stats.marginPct, 20);
   assert.equal(stats.lowStockCount, 1);
   assert.equal(stats.inventoryCostValue, 400 * 3 + 50 * 10);
+});
+
+test("effectivePrice and topSellingCategory calculate discounts and top category", () => {
+  assert.equal(effectivePrice({ sellPrice: 100, discountPct: 15 }), 85);
+  assert.equal(effectivePrice({ sellPrice: 100, discountPct: 0 }), 100);
+  const products = [
+    {
+      id: "p1",
+      sku: "S1",
+      title: "GPU",
+      category: "Computer part",
+      costPrice: 400,
+      sellPrice: 500,
+      stock: 3,
+      image: "/products/gpu-card.svg",
+      featured: true,
+      active: true,
+      specs: "",
+      description: "",
+      createdAt: "",
+    },
+    {
+      id: "p2",
+      sku: "S2",
+      title: "Mouse",
+      category: "Accessories",
+      costPrice: 20,
+      sellPrice: 50,
+      stock: 10,
+      image: "/products/pro-mouse.svg",
+      featured: false,
+      active: true,
+      specs: "",
+      description: "",
+      createdAt: "",
+    },
+  ];
+  const orders = [
+    {
+      id: "o1",
+      orderCode: "L1",
+      customerName: "A",
+      telegramOrPhone: "010",
+      city: "Phnom Penh",
+      address: "PP",
+      paymentMethod: "COD",
+      status: "Confirmed",
+      items: [
+        { productId: "p2", title: "Mouse", sku: "S2", quantity: 4, costPrice: 20, sellPrice: 50, image: "" },
+        { productId: "p1", title: "GPU", sku: "S1", quantity: 1, costPrice: 400, sellPrice: 500, image: "" },
+      ],
+      totalUsd: 700,
+      totalKhr: 2835000,
+      totalCost: 480,
+      createdAt: "",
+    },
+  ];
+  const stats = computeAnalytics(products, orders);
+  assert.equal(stats.topSellingCategory?.category, "Accessories");
+  assert.equal(stats.topSellingCategory?.units, 4);
 });

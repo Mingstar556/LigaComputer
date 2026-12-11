@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Plus, ShoppingCart } from "lucide-react";
-import { formatUsd } from "@/lib/store-rules";
+import { effectivePrice, formatUsd } from "@/lib/store-rules";
 import { type PublicProduct, useStore } from "./StoreProvider";
 
 export function ProductCard({
@@ -67,6 +67,11 @@ export function ProductCard({
               {product.badge}
             </span>
           )}
+          {product.discountPct ? (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black bg-emerald-500 text-white shadow">
+              -{product.discountPct}%
+            </span>
+          ) : null}
           {outOfStock && (
             <div className="absolute inset-0 bg-black/55 flex items-center justify-center text-[10px] font-bold text-white uppercase tracking-wider">
               Sold Out
@@ -85,9 +90,19 @@ export function ProductCard({
             {product.title}
           </h3>
           <div className="mt-0.5 flex items-baseline justify-between gap-1">
-            <span className="text-[11px] sm:text-sm font-extrabold accent-gradient-text">
-              {formatUsd(product.sellPrice)}
-            </span>
+            <div className="flex items-baseline gap-1 min-w-0">
+              <span className="text-[11px] sm:text-sm font-extrabold accent-gradient-text">
+                {formatUsd(effectivePrice(product))}
+              </span>
+              {product.discountPct ? (
+                <span
+                  className="text-[9px] line-through truncate"
+                  style={{ color: "var(--ink-muted)" }}
+                >
+                  {formatUsd(product.sellPrice)}
+                </span>
+              ) : null}
+            </div>
             <span
               className="text-[8.5px] sm:text-[10px] font-medium shrink-0"
               style={{ color: "var(--ink-muted)" }}

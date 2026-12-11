@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CAMBODIA_CITIES } from "@/lib/cambodia";
 import { mutateDb } from "@/lib/db";
-import { resolvePaymentMethod, toKhr } from "@/lib/store-rules";
+import { effectivePrice, resolvePaymentMethod, toKhr } from "@/lib/store-rules";
 import type { Order, OrderItem, PaymentMethod } from "@/lib/types";
 
 interface OrderRequestBody {
@@ -10,6 +10,7 @@ interface OrderRequestBody {
   city?: string;
   address?: string;
   paymentMethod?: PaymentMethod;
+  discountCode?: string;
   items?: Array<{ productId: string; quantity: number }>;
 }
 
@@ -74,15 +75,31 @@ export async function POST(req: Request) {
         sku: product.sku,
         quantity: qty,
         costPrice: product.costPrice,
-        sellPrice: product.sellPrice,
+        sellPrice: effectivePrice(product),
         image: product.image,
       });
     }
 
-    const totalUsd = orderItems.reduce(
+    const subtotalUsd = orderItems.reduce(
       (sum, item) => sum + item.sellPrice * item.quantity,
       0,
     );
+    let discountUsd = 0;
+    let appliedCode: string | undefined;
+    const rawCode = body.discountCode?.trim().toUpperCase();
+    if (rawCode) {
+      const promo = (db.discounts || []).find(
+        (d) => d.active && d.code.toUpperCase() === rawCode,
+      );
+      if (promo) {
+        appliedCode = promo.code;
+        discountUsd =
+          promo.type === "percent"
+            ? Math.round(subtotalUsd * (promo.value / 100) * 100) / 100
+            : Math.min(subtotalUsd, promo.value);
+      }
+    }
+    const totalUsd = Math.max(0, Math.round((subtotalUsd - discountUsd) * 100) / 100);
     const totalCost = orderItems.reduce(
       (sum, item) => sum + item.costPrice * item.quantity,
       0,
@@ -98,6 +115,8 @@ export async function POST(req: Request) {
       paymentMethod: finalPayment,
       status: finalPayment === "KHQR" ? "Pending" : "Confirmed",
       items: orderItems,
+      discountCode: appliedCode,
+      discountUsd: discountUsd > 0 ? discountUsd : undefined,
       totalUsd,
       totalKhr,
       totalCost,
@@ -114,5 +133,11 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({ order: outcome.order }, { status: 201 });
+  const { totalCost: _omitTotalCost, items, ...publicRest } = outcome.order;
+  const publicOrder = {
+    ...publicRest,
+    items: items.map(({ costPrice: _omitItemCost, ...rest }) => rest),
+  };
+
+  return NextResponse.json({ order: publicOrder }, { status: 201 });
 }

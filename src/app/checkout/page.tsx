@@ -21,6 +21,7 @@ import { useStore } from "@/components/StoreProvider";
 import { CAMBODIA_CITIES, isPhnomPenh } from "@/lib/cambodia";
 import {
   allowedPaymentMethods,
+  effectivePrice,
   formatKhr,
   formatUsd,
   resolvePaymentMethod,
@@ -45,6 +46,13 @@ function CheckoutInner() {
   const [error, setError] = useState<string | null>(null);
   const [khqrOrder, setKhqrOrder] = useState<Order | null>(null);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    type: "percent" | "fixed";
+    value: number;
+  } | null>(null);
+  const [promoMsg, setPromoMsg] = useState<string | null>(null);
 
   const phnomPenhSelected = isPhnomPenh(city);
   const availableMethods = allowedPaymentMethods(city);
@@ -68,11 +76,47 @@ function CheckoutInner() {
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
   }, [buyNowId, buyNowQty, cart, products]);
 
-  const totalUsd = checkoutItems.reduce(
-    (sum, item) => sum + item.product.sellPrice * item.quantity,
+  const subtotalUsd = checkoutItems.reduce(
+    (sum, item) => sum + effectivePrice(item.product) * item.quantity,
     0,
   );
+  const discountUsd = appliedPromo
+    ? appliedPromo.type === "percent"
+      ? Math.round(subtotalUsd * (appliedPromo.value / 100) * 100) / 100
+      : Math.min(subtotalUsd, appliedPromo.value)
+    : 0;
+  const totalUsd = Math.max(0, Math.round((subtotalUsd - discountUsd) * 100) / 100);
   const totalKhr = Math.round((totalUsd * storeConfig.khqrExchangeRate) / 100) * 100;
+
+  const handleApplyPromo = async () => {
+    setPromoMsg(null);
+    const code = promoInput.trim().toUpperCase();
+    if (!code) return;
+    try {
+      const res = await fetch("/api/discounts/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = (await res.json()) as {
+        code?: string;
+        type?: "percent" | "fixed";
+        value?: number;
+        error?: string;
+      };
+      if (!res.ok || !data.code || !data.type || !data.value) {
+        setAppliedPromo(null);
+        setPromoMsg(data.error || "Invalid promo code");
+        return;
+      }
+      setAppliedPromo({ code: data.code, type: data.type, value: data.value });
+      setPromoMsg(
+        `Applied ${data.code}: ${data.type === "percent" ? `${data.value}% off` : `${formatUsd(data.value)} off`}`,
+      );
+    } catch {
+      setPromoMsg("Could not verify promo code");
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,6 +142,7 @@ function CheckoutInner() {
           city,
           address,
           paymentMethod: resolvePaymentMethod(city, paymentMethod),
+          discountCode: appliedPromo?.code,
           items: checkoutItems.map((i) => ({
             productId: i.product.id,
             quantity: i.quantity,
@@ -204,6 +249,13 @@ function CheckoutInner() {
               ))}
             </div>
 
+            {completedOrder.discountUsd ? (
+              <div className="flex justify-between text-emerald-500 font-bold">
+                <span>Discount ({completedOrder.discountCode || "Promo"})</span>
+                <span>−{formatUsd(completedOrder.discountUsd)}</span>
+              </div>
+            ) : null}
+
             <div
               className="pt-2 border-t flex justify-between"
               style={{ borderColor: "var(--border)" }}
@@ -298,16 +350,55 @@ function CheckoutInner() {
                     <div className="min-w-0">
                       <div className="font-bold truncate">{product.title}</div>
                       <div style={{ color: "var(--ink-muted)" }}>
-                        Qty {quantity} × {formatUsd(product.sellPrice)}
+                        Qty {quantity} × {formatUsd(effectivePrice(product))}
                       </div>
                     </div>
                   </div>
                   <div className="font-extrabold shrink-0">
-                    {formatUsd(product.sellPrice * quantity)}
+                    {formatUsd(effectivePrice(product) * quantity)}
                   </div>
                 </div>
               ))}
             </div>
+
+            <div className="flex items-center gap-2 pt-2">
+              <input
+                type="text"
+                value={promoInput}
+                onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                placeholder="Promo / discount code"
+                className="flex-1 h-10 px-3 rounded-xl border text-xs font-bold uppercase"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: "var(--border)",
+                }}
+              />
+              <button
+                type="button"
+                onClick={handleApplyPromo}
+                className="pressable h-10 px-4 rounded-xl border text-xs font-bold cursor-pointer"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                Apply
+              </button>
+            </div>
+            {promoMsg && (
+              <div
+                className="text-xs font-bold"
+                style={{ color: appliedPromo ? "#16a34a" : "#ef4444" }}
+              >
+                {promoMsg}
+              </div>
+            )}
+            {discountUsd > 0 && (
+              <div className="flex justify-between text-xs font-bold text-emerald-500">
+                <span>Promo ({appliedPromo?.code})</span>
+                <span>−{formatUsd(discountUsd)}</span>
+              </div>
+            )}
             <div
               className="pt-3 border-t flex items-baseline justify-between"
               style={{ borderColor: "var(--border)" }}

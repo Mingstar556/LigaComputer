@@ -16,7 +16,7 @@ import {
 import { BottomNav } from "@/components/BottomNav";
 import { StoreHeader } from "@/components/StoreHeader";
 import { useStore } from "@/components/StoreProvider";
-import { formatKhr, formatUsd } from "@/lib/store-rules";
+import { effectivePrice, formatKhr, formatUsd } from "@/lib/store-rules";
 
 export default function ProductDetailPage({
   params,
@@ -183,11 +183,26 @@ export default function ProductDetailPage({
             </h1>
 
             <div>
-              <div className="text-3xl font-black accent-gradient-text">
-                {formatUsd(product.sellPrice)}
+              <div className="flex items-baseline gap-2.5">
+                <div className="text-3xl font-black accent-gradient-text">
+                  {formatUsd(effectivePrice(product))}
+                </div>
+                {product.discountPct ? (
+                  <>
+                    <span
+                      className="text-sm line-through font-semibold"
+                      style={{ color: "var(--ink-muted)" }}
+                    >
+                      {formatUsd(product.sellPrice)}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-500">
+                      -{product.discountPct}%
+                    </span>
+                  </>
+                ) : null}
               </div>
               <div className="text-xs font-medium" style={{ color: "var(--ink-muted)" }}>
-                ≈ {formatKhr(product.sellPrice * storeConfig.khqrExchangeRate)} (KHQR)
+                ≈ {formatKhr(effectivePrice(product) * storeConfig.khqrExchangeRate)} (KHQR)
               </div>
             </div>
 

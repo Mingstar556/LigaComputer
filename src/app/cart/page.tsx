@@ -15,7 +15,7 @@ import {
 import { BottomNav } from "@/components/BottomNav";
 import { StoreHeader } from "@/components/StoreHeader";
 import { useStore } from "@/components/StoreProvider";
-import { formatUsd } from "@/lib/store-rules";
+import { effectivePrice, formatUsd } from "@/lib/store-rules";
 
 export default function CartPage() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export default function CartPage() {
     resolvedItems.length > 0 && selectedItems.length === resolvedItems.length;
 
   const selectedTotal = selectedItems.reduce(
-    (sum, item) => sum + item.product.sellPrice * item.quantity,
+    (sum, item) => sum + effectivePrice(item.product) * item.quantity,
     0,
   );
 
@@ -206,7 +206,7 @@ export default function CartPage() {
                       {item.product.title}
                     </Link>
                     <div className="text-sm sm:text-base font-extrabold accent-gradient-text">
-                      {formatUsd(item.product.sellPrice * item.quantity)}
+                      {formatUsd(effectivePrice(item.product) * item.quantity)}
                     </div>
 
                     <div className="flex items-center justify-between pt-1">

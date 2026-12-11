@@ -12,7 +12,10 @@ export function BottomNav() {
   const [spinning, setSpinning] = useState(false);
 
   const isCartActive = pathname.startsWith("/cart");
-  const isShopActive = !isCartActive;
+  const isShopActive =
+    pathname === "/" ||
+    pathname.startsWith("/shop") ||
+    pathname.startsWith("/product");
 
   const handleLogoRefresh = () => {
     setSpinning(true);

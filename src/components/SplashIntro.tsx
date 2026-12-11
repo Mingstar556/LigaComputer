@@ -31,14 +31,14 @@ export function SplashIntro() {
       logo,
       {
         opacity: 0,
-        scale: 0.72,
-        y: 12,
+        scale: 0.8,
+        y: 10,
       },
       {
         opacity: 1,
         scale: 1,
         y: 0,
-        duration: 0.85,
+        duration: 0.42,
         ease: "power3.out",
         force3D: true,
       },
@@ -47,26 +47,26 @@ export function SplashIntro() {
         text,
         {
           opacity: 0,
-          y: 16,
+          y: 10,
         },
         {
           opacity: 1,
           y: 0,
-          duration: 0.6,
+          duration: 0.32,
           ease: "power3.out",
           force3D: true,
         },
-        "-=0.25",
+        "-=0.18",
       )
       .to(
         overlay,
         {
-          yPercent: 100,
-          duration: 0.7,
-          ease: "power3.inOut",
+          yPercent: -100,
+          duration: 0.45,
+          ease: "expo.inOut",
           force3D: true,
         },
-        "+=0.35",
+        "+=0.15",
       );
 
     return () => {
