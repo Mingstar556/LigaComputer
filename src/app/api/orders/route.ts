@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { CAMBODIA_CITIES } from "@/lib/cambodia";
 import { addUserPoints, mutateDb } from "@/lib/db";
 import { effectivePrice, resolvePaymentMethod, toKhr } from "@/lib/store-rules";
+import { notifyAdminTelegram } from "@/lib/telegram";
 import { getSessionUser } from "@/lib/user-auth";
 import type { Order, OrderItem, PaymentMethod } from "@/lib/types";
 
@@ -148,6 +149,8 @@ export async function POST(req: Request) {
     const earned = Math.max(1, Math.floor(outcome.order.totalUsd));
     await addUserPoints(sessionUser.id, earned).catch(() => undefined);
   }
+
+  await notifyAdminTelegram(outcome.order).catch(() => undefined);
 
   const { totalCost: _omitTotalCost, items, ...publicRest } = outcome.order;
   const publicOrder = {
