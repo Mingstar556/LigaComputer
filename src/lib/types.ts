@@ -103,6 +103,7 @@ export interface Order {
   orderCode: string;
   userId?: string;
   customerName: string;
+  phone?: string;
   telegramOrPhone: string;
   city: string;
   address: string;

@@ -47,6 +47,7 @@ function CheckoutInner() {
   } = useStore();
 
   const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
   const [telegramOrPhone, setTelegramOrPhone] = useState("");
   const [city, setCity] = useState<string>("Phnom Penh");
   const [address, setAddress] = useState("");
@@ -150,6 +151,7 @@ function CheckoutInner() {
 
     const payload = {
       customerName,
+      phone,
       telegramOrPhone,
       city,
       address,
@@ -165,6 +167,7 @@ function CheckoutInner() {
       id: `off-${Date.now()}`,
       orderCode: `OFFLINE-${String(Date.now()).slice(-5)}`,
       customerName,
+      phone: phone || undefined,
       telegramOrPhone,
       city,
       address,
@@ -505,8 +508,27 @@ function CheckoutInner() {
             </div>
 
             <div className="space-y-1.5">
+              <label htmlFor="checkout-phone" className="block text-xs font-bold">
+                Phone number
+              </label>
+              <input
+                id="checkout-phone"
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="012 345 678"
+                className="w-full h-11 px-3.5 rounded-xl border outline-none text-base"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: "var(--border)",
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
               <label htmlFor="checkout-contact" className="block text-xs font-bold">
-                Telegram / Phone
+                Telegram / Contact
               </label>
               <input
                 id="checkout-contact"

@@ -8,6 +8,7 @@ import type { Order, OrderItem, PaymentMethod } from "@/lib/types";
 
 interface OrderRequestBody {
   customerName?: string;
+  phone?: string;
   telegramOrPhone?: string;
   city?: string;
   address?: string;
@@ -25,7 +26,8 @@ export async function POST(req: Request) {
   }
 
   const customerName = body.customerName?.trim() || "";
-  const telegramOrPhone = body.telegramOrPhone?.trim() || "";
+  const phone = body.phone?.trim() || "";
+  const telegramOrPhone = body.telegramOrPhone?.trim() || phone;
   const city = body.city?.trim() || "";
   const address = body.address?.trim() || "";
   const requestedPayment: PaymentMethod =
@@ -116,6 +118,7 @@ export async function POST(req: Request) {
         orderCode: `LIGA-${String(Date.now()).slice(-6)}`,
         userId: sessionUser?.id,
         customerName,
+        phone: phone || undefined,
         telegramOrPhone,
         city,
         address,
